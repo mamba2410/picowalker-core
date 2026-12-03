@@ -66,7 +66,11 @@ void pw_setup() {
         pw_log_warn("Couldn't read health data\n");
     }
 
-    pw_audio_volume = (health_data_cache.settings & SETTINGS_SOUND_MASK) >> SETTINGS_SOUND_OFFSET;
+    uint8_t loaded_volume = (health_data_cache.settings & SETTINGS_SOUND_MASK) >> SETTINGS_SOUND_OFFSET;
+    if (loaded_volume > VOLUME_FULL) {
+        loaded_volume = VOLUME_FULL;
+    }
+    pw_audio_set_volume(loaded_volume);
     pw_screen_set_brightness((health_data_cache.settings & SETTINGS_SHADE_MASK) >> SETTINGS_SHADE_OFFSET);
     pw_color_mode = health_data_cache.color_mode;
 

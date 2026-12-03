@@ -23,7 +23,8 @@ enum {
     SETTINGS_SOUND,
     SETTINGS_SHADE,
     SETTINGS_GO_TO_MENU,
-    SETTINGS_GO_TO_SPLASH,
+    SETTINGS_SAVE_SOUND_TO_SPLASH,
+    SETTINGS_SAVE_SHADE_TO_SPLASH,
     SETTINGS_GO_TO_PICOWALKER,
 };
 
@@ -60,11 +61,24 @@ void pw_settings_event_loop(pw_state_t *s, pw_state_t *p, const screen_flags_t *
             }
             break;
         }
-        case SETTINGS_GO_TO_SPLASH: {
-            health_data_cache.settings &= ~SETTINGS_SHADE_MASK;
-            health_data_cache.settings |= s->settings.sub_cursor << SETTINGS_SHADE_OFFSET;
+        case SETTINGS_SAVE_SOUND_TO_SPLASH: {
+            uint8_t volume_level = s->settings.sub_cursor;
             health_data_cache.settings &= ~SETTINGS_SOUND_MASK;
-            health_data_cache.settings |= s->settings.sub_cursor << SETTINGS_SOUND_OFFSET;
+            health_data_cache.settings |= (uint8_t)(volume_level << SETTINGS_SOUND_OFFSET) & SETTINGS_SOUND_MASK;
+            pw_audio_set_volume(volume_level);
+
+            // Save settings byte by saving health data
+            pw_eeprom_write_health_data(&health_data_cache);
+
+            pw_audio_play_sound(SOUND_NAVIGATE_MENU);
+            p->sid = STATE_SPLASH;
+            break;
+        }
+        case SETTINGS_SAVE_SHADE_TO_SPLASH: {
+            uint8_t shade_level = s->settings.sub_cursor;
+            health_data_cache.settings &= ~SETTINGS_SHADE_MASK;
+            health_data_cache.settings |= (uint8_t)(shade_level << SETTINGS_SHADE_OFFSET) & SETTINGS_SHADE_MASK;
+            pw_screen_set_brightness(shade_level);
 
             // Save settings byte by saving health data
             pw_eeprom_write_health_data(&health_data_cache);
@@ -254,7 +268,7 @@ void pw_settings_handle_input(pw_state_t *s, const screen_flags_t *sf, pw_button
                     break;
                 }
                 case PW_BUTTON_M: {
-                    s->settings.current_substate = SETTINGS_GO_TO_SPLASH;
+                    s->settings.current_substate = SETTINGS_SAVE_SOUND_TO_SPLASH;
                     break;
                 }
             }
@@ -271,7 +285,7 @@ void pw_settings_handle_input(pw_state_t *s, const screen_flags_t *sf, pw_button
                     break;
                 }
                 case PW_BUTTON_M: {
-                    s->settings.current_substate = SETTINGS_GO_TO_SPLASH;
+                    s->settings.current_substate = SETTINGS_SAVE_SHADE_TO_SPLASH;
                     break;
                 }
             }
